@@ -1,0 +1,16 @@
+# StudyHub – Student Study Planner
+
+StudyHub is a web application designed to help college students organise assignments, manage due dates and track study progress.
+
+## Technologies
+Python
+FastAPI
+MySQL
+HTML, CSS and JavaScript
+Bootstrap
+pytest
+GitHub Actions
+Render
+
+## Upload Status
+Initial project setup.
