@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <!-- adjust to different screen sizes -->
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>StudyHub - Dashboard</title>
+
+        <!-- bootstrap CSS library for layout,forms, buttons and cards -->
+        <link
+            href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+            rel="stylesheet"
+        >
+
+        <!-- links the website to my own CSS styling -->
+        <link rel="stylesheet" href="styles.css">
+    </head>
+
+    <body>
+        <nav class="navbar navbar-dark bg-primary p-3">
+            <div class="container">
+                <span class="navbar-brand mb-0 h1">StudyHub</span>
+            </div>
+        </nav>
+
+        <main class="container mt-5 mb-5">
+            <h1>Welcome to StudyHub</h1>
+            <p>Organise your assignments and track your study progress.</p>
+
+            <div class="row mt-4">
+                <!-- Shows total hours spent studying-->
+                <div class="col-md-4 mb-3">
+                    <div class="card p-3">
+                        <h5>Total Study Hours</h5>
+
+                        <!-- JS updates this using the API -->
+                        <h2 id="total-hours">0</h2>
+                    </div>
+                </div>
+
+                <!-- displays the number of upcoming assignments -->
+                <div class="col-md-4 mb-3">
+                    <div class="card p-3">
+                        <h5>Upcoming Assignments</h5>
+
+                        <!-- JS updates this -->
+                        <h2 id="upcoming-count">0</h2>
+                    </div>
+                </div>
+
+                <!-- shows the number of overdue assignments -->
+                <div class="col-md-4 mb-3">
+                    <div class="card p-3">
+                        <h5>Overdue Assignments</h5>
+
+                        <!-- JS updates this-->
+                        <h2 id="overdue-count">0</h2>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- allows users to record how long they studied -->
+            <section class="card p-4 mt-5">
+
+                <h3>Record Study Session</h3>
+                <p>Track how much time you spend studying.</p>
+
+                <!-- JS listens for this form being submitted -->
+                <form id="study-form">
+
+                    <!-- module being studied -->
+                    <div class="mb-3">
+                        <label for="study-module" class="form-label">
+                            Module
+                        </label>
+
+                        <input
+                            type="text"
+                            id="study-module"
+                            class="form-control"
+                            maxlength="100"
+                            required
+                        >
+                    </div>
+
+                    <!-- date the study session took place -->
+                    <div class="mb-3">
+                        <label for="study-date" class="form-label">
+                            Study Date
+                        </label>
+
+                        <input
+                            type="date"
+                            id="study-date"
+                            class="form-control"
+                            required
+                        >
+                    </div>
+
+                    <!-- duration of the study session in minutes -->
+                    <div class="mb-3">
+                        <label for="study-duration" class="form-label">
+                            Duration (minutes)
+                        </label>
+
+                        <!-- only positive whole numbers are accepted -->
+                        <input
+                            type="number"
+                            id="study-duration"
+                            class="form-control"
+                            min="1"
+                            step="1"
+                            required
+                        >
+                    </div>
+
+                    <!-- submits the study session to JS -->
+                    <button type="submit" class="btn btn-primary">
+                        Save Study Session
+                    </button>
+
+                    <!-- displays success or error messages -->
+                    <p id="study-message" class="mt-3" role="status"></p>
+
+                </form>
+            </section>
+
+            <!-- displays study hours for each module using Chart.js -->
+            <section class="card p-4 mt-5">
+
+                <h3>Study Time by Module</h3>
+
+                <p>
+                    See how much time you have spent studying each module.
+                </p>
+
+                <!-- sets the height of the chart area -->
+                <div style="height: 300px;">
+
+                    <!-- Chart.js draws the bar chart inside the canvas -->
+                    <canvas id="study-chart"></canvas>
+                </div>
+
+                <!-- dsplays a message if chart data cannot be loaded -->
+                <p id="chart-message" class="mt-3" role="status"></p>
+
+            </section>
+            <h3 class="mt-5">My Assignments</h3>
+            <!-- JS retrieves assignments from FastAPI -->
+            <!-- then adds each assignment to this list -->
+            <ul id="assignment-list" class="list-group mt-3">
+
+                <!-- temporary message while assignments are loading -->
+                <li class="list-group-item">
+                    Loading assignments...
+                </li>
+
+            </ul>
+            <!-- allows users to add assignments to the database -->
+            <section class="card p-4 mt-5">
+
+                <h3>Add New Assignment</h3>
+                <p>Enter your assignment details below.</p>
+
+                <!-- JS handles submission of this form -->
+                <form id="assignment-form">
+
+                    <!-- Assignment title -->
+                    <div class="mb-3">
+                        <label for="title" class="form-label">
+                            Assignment Title
+                        </label>
+
+                        <input
+                            type="text"
+                            id="title"
+                            class="form-control"
+                            maxlength="200"
+                            required
+                        >
+                    </div>
+
+                    <!-- mdule the assignment belongs to -->
+                    <div class="mb-3">
+                        <label for="module" class="form-label">
+                            Module
+                        </label>
+
+                        <input
+                            type="text"
+                            id="module"
+                            class="form-control"
+                            maxlength="100"
+                            required
+                        >
+                    </div>
+
+                    <!-- optional assignment description -->
+                    <div class="mb-3">
+                        <label for="description" class="form-label">
+                            Description
+                        </label>
+
+                        <textarea
+                            id="description"
+                            class="form-control"
+                            maxlength="500"
+                        ></textarea>
+                    </div>
+
+                    <!-- assignment submission deadline -->
+                    <div class="mb-3">
+                        <label for="deadline" class="form-label">
+                            Deadline
+                        </label>
+
+                        <input
+                            type="date"
+                            id="deadline"
+                            class="form-control"
+                            required
+                        >
+                    </div>
+
+                    <!-- assignment priority -->
+                    <div class="mb-3">
+                        <label for="priority" class="form-label">
+                            Priority
+                        </label>
+
+                        <!-- dropdown list for priority -->
+                        <select
+                            id="priority"
+                            class="form-select"
+                            required
+                        >
+                            <option value="">Select priority</option>
+                            <option value="Low">Low</option>
+                            <option value="Medium">Medium</option>
+                            <option value="High">High</option>
+                        </select>
+                    </div>
+
+                    <!-- submits assignment information -->
+                    <button type="submit" class="btn btn-primary">
+                        Add Assignment
+                    </button>
+
+                    <!-- displays a message after submission -->
+                    <p id="form-message" class="mt-3" role="status"></p>
+
+                </form>
+            </section>
+
+            <!-- this section is hidden until the user clicks edit -->
+            <section
+                id="edit-section"
+                class="card p-4 mt-5"
+                style="display: none;"
+            >
+
+                <h3>Edit Assignment</h3>
+                <p>Update your assignment details below.</p>
+
+                <form id="edit-form">
+
+                    <!-- stores the ID of the assignment being edited -->
+                    <!-- hidden inputs are not displayed to the user -->
+                    <input type="hidden" id="edit-id">
+
+                    <!-- existing assignment title -->
+                    <div class="mb-3">
+                        <label for="edit-title" class="form-label">
+                            Assignment Title
+                        </label>
+
+                        <input
+                            type="text"
+                            id="edit-title"
+                            class="form-control"
+                            maxlength="200"
+                            required
+                        >
+                    </div>
+
+                    <!-- existing module -->
+                    <div class="mb-3">
+                        <label for="edit-module" class="form-label">
+                            Module
+                        </label>
+
+                        <input
+                            type="text"
+                            id="edit-module"
+                            class="form-control"
+                            maxlength="100"
+                            required
+                        >
+                        </div>
+
+                    <!-- Existing description -->
+                    <div class="mb-3">
+                        <label for="edit-description" class="form-label">
+                            Description
+                        </label>
+
+                        <textarea
+                            id="edit-description"
+                            class="form-control"
+                            maxlength="500"
+                        ></textarea>
+                    </div>
+
+                    <!-- existing deadline -->
+                    <div class="mb-3">
+                        <label for="edit-deadline" class="form-label">
+                            Deadline
+                        </label>
+
+                        <input
+                            type="date"
+                            id="edit-deadline"
+                            class="form-control"
+                            required
+                        >
+                    </div>
+
+                    <!-- existing priority -->
+                    <div class="mb-3">
+                        <label for="edit-priority" class="form-label">
+                            Priority
+                        </label>
+
+                        <select
+                            id="edit-priority"
+                            class="form-select"
+                            required
+                        >
+                            <option value="Low">Low</option>
+                            <option value="Medium">Medium</option>
+                            <option value="High">High</option>
+                        </select>
+                    </div>
+
+                    <!-- saves updated assignment information -->
+                    <button type="submit" class="btn btn-primary">
+                        Save Changes
+                    </button>
+
+                    <!-- closes the edit form without saving -->
+                    <button
+                        type="button"
+                        id="cancel-edit"
+                        class="btn btn-secondary"
+                    >
+                        Cancel
+                    </button>
+
+                    <!-- displays update success or error messages -->
+                    <p id="edit-message" class="mt-3" role="status"></p>
+
+                </form>
+            </section>
+
+        </main>
+
+        <!-- CHART.JS LIBRARY -->
+        <!-- UUsed to display study time as a bar chart -->
+        <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+        <script src="script.js"></script>
+
+    </body>
+</html>

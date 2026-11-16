@@ -1,0 +1,105 @@
+/*Colour Palette:
+   Saffron:        #E6C229
+   Pumpkin Spice:  #F17105
+   Intense Cherry: #D11149
+   Electric Indigo:#6610F2
+   */
+
+body {
+    background-color: #f8f7fc;
+    font-family: Arial, sans-serif;
+    color: #253047;
+}
+
+h1, h3 {
+    color: #6610F2;
+    font-weight: bold;
+}
+
+.navbar.bg-primary {
+    background-color: #6610F2 !important;
+}
+
+/* gives the dashboard cards rounded corners*/
+.card {
+    background-color: #ffffff;
+    border: none;
+    border-radius: 12px;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+}
+
+.card h2 {
+    color: #6610F2;
+    font-weight: bold;
+}
+
+/* Total Study Hours - Pumpkin Spice */
+.row > div:nth-child(1) > .card h2 {
+    color: #F17105;
+}
+
+/* Upcoming Assignments - Saffron */
+.row > div:nth-child(2) > .card h2 {
+    color: #B18C00;
+}
+
+/* Overdue Assignments - Intense Cherry */
+.row > div:nth-child(3) > .card h2 {
+    color: #D11149;
+}
+
+.btn-primary {
+    background-color: #6610F2;
+    border-color: #6610F2;
+}
+
+/* changes the button colour when the mouse moves over it */
+.btn-primary:hover {
+    background-color: #520BC4;
+    border-color: #520BC4;
+}
+
+.btn-danger {
+    background-color: #D11149;
+    border-color: #D11149;
+}
+
+/* darkens delete buttons when the mouse moves over them */
+.btn-danger:hover {
+    background-color: #A80D3A;
+    border-color: #A80D3A;
+}
+
+
+/* uses Pumpkin Spice for warning or edit buttons*/
+.btn-warning {
+    background-color: #F17105;
+    border-color: #F17105;
+    color: #ffffff;
+}
+
+.btn-warning:hover {
+    background-color: #CC5F04;
+    border-color: #CC5F04;
+    color: #ffffff;
+}
+
+/* adds spacing to each assignment displayed on the dashboard */
+
+.list-group-item {
+    padding: 15px;
+    border-color: #e8e2f2;
+}
+
+/* makes text boxes and dropdowns slightly rounded */
+.form-control,
+.form-select {
+    border-radius: 8px;
+}
+
+/* adds a purple border when a user clicks inside an input field */
+.form-control:focus,
+.form-select:focus {
+    border-color: #6610F2;
+    box-shadow: 0 0 0 0.2rem rgba(102, 16, 242, 0.15);
+}

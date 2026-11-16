@@ -5,10 +5,24 @@ from sqlalchemy.orm import Session
 from database import SessionLocal
 from models import Assignment, StudySession
 from schemas import AssignmentCreate, AssignmentUpdate, StudySessionCreate
+from fastapi.middleware.cors import CORSMiddleware
 
 
 #Create the StudyHub application
 app = FastAPI(title="StudyHub API")
+
+#Allow the local frontend to communicate with FastAPI
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://127.0.0.1:5500",
+        "http://localhost:5500"
+    ],
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PUT", "DELETE"],
+    allow_headers=["Content-Type"]
+)
+
 #Home 
 @app.get("/")
 def home():

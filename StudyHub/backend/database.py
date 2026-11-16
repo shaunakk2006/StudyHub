@@ -1,3 +1,4 @@
+
 import os
 
 from dotenv import load_dotenv
@@ -5,10 +6,10 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.engine import URL
 from sqlalchemy.orm import sessionmaker, DeclarativeBase
 
-#Load database settings
+# Load database settings
 load_dotenv()
 
-#MySQL connection details
+# MySQL connection details
 database_url = URL.create(
     drivername="mysql+pymysql",
     username=os.getenv("DB_USER"),
@@ -18,17 +19,17 @@ database_url = URL.create(
     database=os.getenv("DB_NAME")
 )
 
-#Create database engine
+# Create database engine
 engine = create_engine(database_url, pool_pre_ping=True)
 
-#Create database sessions
+# Create database sessions
 SessionLocal = sessionmaker(bind=engine)
 
-#base class for database models
+# Base class for database models
 class Base(DeclarativeBase):
     pass
 
-#Test the database connection
+# Test the database connection
 def check_connection():
     with engine.connect() as connection:
         result = connection.execute(text("SELECT 1"))
