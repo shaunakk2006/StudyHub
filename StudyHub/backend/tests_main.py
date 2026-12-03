@@ -218,3 +218,78 @@ def test_create_study_session():
     session = create_session()
     assert session["module"] == "Cloud"
     assert session["duration"] == 120
+
+#test 11 - reject an empty assignment title
+def test_empty_title():
+    assignment = sample_assignment()
+    assignment["title"] = ""
+    response = client.post("/assignments", json=assignment)
+    assert response.status_code == 422
+
+#test 12 - reject an empty module name
+def test_empty_module():
+    assignment = sample_assignment()
+    assignment["module"] = ""
+    response = client.post("/assignments", json=assignment)
+    assert response.status_code == 422
+
+
+#test 13 - reject an invalid assignment priority
+def test_invalid_priority():
+    assignment = sample_assignment()
+    assignment["priority"] = "Invalid"
+    response = client.post("/assignments", json=assignment)
+    assert response.status_code == 422
+
+
+#test 14 - reject an invalid assignment deadline
+def test_invalid_deadline():
+    assignment = sample_assignment()
+    assignment["deadline"] = "invalid date"
+    response = client.post("/assignments", json=assignment)
+    assert response.status_code == 422
+
+
+#test 15 - reject a negative study duration
+def test_invalid_duration():
+    response = client.post("/study-sessions", json={
+        "module": "Cloud",
+        "study_date": str(date.today()),
+        "duration": -60
+    })
+    assert response.status_code == 422
+
+
+#test 16 - reject a study duration of zero
+def test_zero_duration():
+    response = client.post("/study-sessions", json={
+        "module": "Cloud",
+        "study_date": str(date.today()),
+        "duration": 0
+    })
+
+    assert response.status_code == 422
+
+
+#test 17 - update an assignment that does not exist
+def test_update_missing_assignment():
+    assignment = sample_assignment()
+    assignment["completed"] = False
+
+    response = client.put("/assignments/999999", json=assignment)
+    assert response.status_code == 404
+    assert response.json()["detail"] == ("Assignment not found")
+
+
+#test 18 - delete an assignment that does not exist
+def test_delete_missing_assignment():
+    response = client.delete("/assignments/999999")
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == ("Assignment not found")
+
+    #check overdue assignments
+    response = client.get("/assignments/overdue")
+
+    assert response.status_code == 200
+    assert len(response.json()) == 0
