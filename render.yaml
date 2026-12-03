@@ -1,0 +1,41 @@
+# Exported from Render on 2026-12-03T23:21:07Z
+#copy pasted from render file
+version: "1"
+projects:
+- name: StudyHubCloud
+  environments:
+  - name: Production
+    services:
+    - type: web
+      name: StudyHub
+      runtime: python
+      repo: https://github.com/shaunakk2006/StudyHub
+      plan: free
+      envVars:
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_NAME
+        sync: false
+      - key: DB_HOST
+        sync: false
+      - key: ca.pem
+        sync: false
+      - key: DB_CERTIFICATE
+        sync: false
+      - key: DB_PORT
+        sync: false
+      - key: DB_USER
+        sync: false
+      region: frankfurt
+      buildCommand: pip install -r requirements.txt
+      startCommand: python create_tables.py && uvicorn main:app --host 0.0.0.0 --port
+        $PORT
+      autoDeployTrigger: checksPass
+      rootDir: StudyHub/backend/
+    - type: web
+      name: StudyHub-frontend
+      runtime: static
+      repo: https://github.com/shaunakk2006/StudyHub
+      staticPublishPath: .
+      autoDeployTrigger: checksPass
+      rootDir: StudyHub/frontend/
