@@ -1,5 +1,5 @@
-//address of the backend
-const API_URL = "http://127.0.0.1:8000";
+//connect the frontend to the deployed backend
+const API_URL = "https://studyhub-b9ws.onrender.com";
 //store the study chart
 let studyChart = null;
 //store the completed status of an assignment
