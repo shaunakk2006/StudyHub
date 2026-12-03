@@ -1,17 +1,15 @@
-# All sources will be included in the final report.
 from datetime import date, timedelta
-from fastapi import FastAPI, Depends, HTTPException, status
+from fastapi import FastAPI, Depends, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from database import SessionLocal
 from models import Assignment, StudySession
 from schemas import AssignmentCreate, AssignmentUpdate, StudySessionCreate
-from fastapi.middleware.cors import CORSMiddleware
 
-
-#Create the StudyHub application
+#create the fastapi application
 app = FastAPI(title="StudyHub API")
 
-#Allow the local frontend to communicate with FastAPI
+#allow the frontend to communicate with the backend
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -23,12 +21,8 @@ app.add_middleware(
     allow_headers=["Content-Type"]
 )
 
-#Home 
-@app.get("/")
-def home():
-    return {"message": "Welcome to StudyHub"}
 
-#Open a database session for each request
+#connect to the database
 def get_db():
     db = SessionLocal()
 
@@ -37,13 +31,21 @@ def get_db():
     finally:
         db.close()
 
-#ASSIGNMENTS
-#Add a new assignment
-@app.post("/assignments", status_code=status.HTTP_201_CREATED)
+
+#display a welcome message
+@app.get("/")
+def home():
+    return {"message": ("Welcome to StudyHub")}
+
+
+#create a new assignment
+@app.post("/assignments", status_code=201)
 def create_assignment(
     assignment: AssignmentCreate,
     db: Session = Depends(get_db)
 ):
+
+    #create an assignment using the information provided
     new_assignment = Assignment(
         title=assignment.title,
         module=assignment.module,
@@ -53,149 +55,183 @@ def create_assignment(
         completed=False
     )
 
+    #add the assignment to the database
     db.add(new_assignment)
+
+    #save the changes
     db.commit()
+
+    #retrieve the saved assignment
     db.refresh(new_assignment)
 
-    return {
-        "id": new_assignment.id,
-        "title": new_assignment.title,
-        "module": new_assignment.module,
-        "description": new_assignment.description,
-        "deadline": str(new_assignment.deadline),
-        "priority": new_assignment.priority,
-        "completed": new_assignment.completed
-    }
+    return new_assignment
 
-#Get all assignments from MySQL
+
+#retrieve all assignments
 @app.get("/assignments")
 def get_assignments(db: Session = Depends(get_db)):
 
+    #retrieve the assignments from the database
     assignments = db.query(Assignment).all()
 
     return assignments
 
-#Get assignments due within the next 7 days
+
+#retrieve upcoming assignments
 @app.get("/assignments/upcoming")
 def get_upcoming_assignments(db: Session = Depends(get_db)):
 
+    #get todays date
     today = date.today()
+
+    #calculate the date seven days from today
     next_week = today + timedelta(days=7)
 
-    upcoming = db.query(Assignment).filter(
+    #retrieve unfinished assignments due within seven days
+    assignments = db.query(Assignment).filter(
         Assignment.deadline >= today,
         Assignment.deadline <= next_week,
         Assignment.completed.is_(False)
     ).order_by(Assignment.deadline).all()
 
-    return upcoming
+    return assignments
 
-#Get overdue assignments
+
+#retrieve overdue assignments
 @app.get("/assignments/overdue")
 def get_overdue_assignments(db: Session = Depends(get_db)):
 
+    #get todays date
     today = date.today()
 
-    overdue = db.query(Assignment).filter(
+    #retrieve unfinished assignments past their deadline
+    assignments = db.query(Assignment).filter(
         Assignment.deadline < today,
         Assignment.completed.is_(False)
     ).order_by(Assignment.deadline).all()
 
-    return overdue
+    return assignments
 
-#Update an existing assignment
+
+#update an existing assignment
 @app.put("/assignments/{assignment_id}")
 def update_assignment(
     assignment_id: int,
-    updated: AssignmentUpdate,
+    assignment: AssignmentUpdate,
     db: Session = Depends(get_db)
 ):
-    assignment = db.get(Assignment, assignment_id)
 
-    if assignment is None:
+    #find the assignment using its id
+    existing_assignment = db.get(Assignment, assignment_id)
+
+    #display an error if the assignment does not exist
+    if existing_assignment is None:
         raise HTTPException(
             status_code=404,
-            detail="Assignment not found"
+            detail=("Assignment not found")
         )
 
-    assignment.title = updated.title
-    assignment.module = updated.module
-    assignment.description = updated.description
-    assignment.deadline = updated.deadline
-    assignment.priority = updated.priority
-    assignment.completed = updated.completed
+    #update the assignment information
+    existing_assignment.title = assignment.title
+    existing_assignment.module = assignment.module
+    existing_assignment.description = assignment.description
+    existing_assignment.deadline = assignment.deadline
+    existing_assignment.priority = assignment.priority
+    existing_assignment.completed = assignment.completed
 
+    #save the changes
     db.commit()
-    db.refresh(assignment)
 
-    return assignment
+    #retrieve the updated assignment
+    db.refresh(existing_assignment)
 
-#Delete an assignment
+    return existing_assignment
+
+
+#delete an assignment
 @app.delete("/assignments/{assignment_id}")
 def delete_assignment(
     assignment_id: int,
     db: Session = Depends(get_db)
 ):
+
+    #find the assignment using its id
     assignment = db.get(Assignment, assignment_id)
 
+    #display an error if the assignment does not exist
     if assignment is None:
         raise HTTPException(
             status_code=404,
-            detail="Assignment not found"
+            detail=("Assignment not found")
         )
 
+    #delete the assignment
     db.delete(assignment)
+
+    #save the changes
     db.commit()
 
-    return {"message": "Assignment deleted successfully"}
+    #display a confirmation message
+    return {"message": ("Assignment deleted successfully")}
 
 
-#STUDY SESSION 
-#Record a new study session
+#create a study session
 @app.post("/study-sessions", status_code=201)
 def create_study_session(
     session: StudySessionCreate,
     db: Session = Depends(get_db)
 ):
+
+    #create a study session using the information provided
     new_session = StudySession(
         module=session.module,
         study_date=session.study_date,
         duration=session.duration
     )
 
+    #add the study session to the database
     db.add(new_session)
+
+    #save the changes
     db.commit()
+
+    #retrieve the saved study session
     db.refresh(new_session)
 
     return new_session
 
-#Get all recorded study sessions
+
+#retrieve all study sessions
 @app.get("/study-sessions")
 def get_study_sessions(db: Session = Depends(get_db)):
 
+    #retrieve the study sessions from the database
     sessions = db.query(StudySession).all()
 
     return sessions
 
-# STUDY STATISTICS
-#Calculate total study time
+
+#calculate the study statistics
 @app.get("/study-statistics")
 def get_study_statistics(db: Session = Depends(get_db)):
 
-    #Retrieve all study sessions
+    #retrieve all study sessions
     sessions = db.query(StudySession).all()
 
-    #Count the number of sessions
+    #count the number of study sessions
     total_sessions = len(sessions)
 
-    #Add up the duration of each session
-    total_minutes = sum(
-        session.duration for session in sessions
-    )
+    #store the total study minutes
+    total_minutes = 0
 
-    #Convert minutes into hours
+    #add the duration of each study session
+    for session in sessions:
+        total_minutes = total_minutes + session.duration
+
+    #convert the total minutes into hours
     total_hours = round(total_minutes / 60, 2)
 
+    #return the study statistics
     return {
         "total_sessions": total_sessions,
         "total_minutes": total_minutes,

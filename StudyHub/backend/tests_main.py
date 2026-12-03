@@ -1,281 +1,220 @@
-
-import os
-
 import pytest
-from dotenv import load_dotenv
+from datetime import date, timedelta
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
-from sqlalchemy.engine import URL
 from sqlalchemy.orm import sessionmaker
-
-from database import Base
+from database import Base, engine
 from main import app, get_db
 from models import Assignment, StudySession
 
-
-# ==========================================
-# TEST DATABASE SETUP
-# ==========================================
-
-# Load database settings
-load_dotenv()
-
-# Connect to the separate MySQL testing database
-test_database_url = URL.create(
-    drivername="mysql+pymysql",
-    username=os.getenv("DB_USER"),
-    password=os.getenv("DB_PASSWORD"),
-    host=os.getenv("DB_HOST"),
-    port=int(os.getenv("DB_PORT", "3306")),
-    database="studyhub_test_db"
-)
-
-# Create the testing database engine
+#use the existing database settings but change the database name
 test_engine = create_engine(
-    test_database_url,
-    pool_pre_ping=True
+    engine.url.set(database="studyhub_test_db")
 )
 
-# Create testing database sessions
-TestingSessionLocal = sessionmaker(bind=test_engine)
+#create a testing database session
+TestSession = sessionmaker(bind=test_engine)
+#create the testing client
+client = TestClient(app)
 
-
-# Replace the normal database connection with the test database
-def override_get_db():
-    db = TestingSessionLocal()
-
+#connect to the testing database
+def get_test_db():
+    db = TestSession()
     try:
         yield db
     finally:
         db.close()
 
 
-# Prepare the test database before running tests
-@pytest.fixture(scope="session", autouse=True)
-def setup_test_database():
-
-    # Safety check: never use the main database
+#prepare the database before each test
+@pytest.fixture(autouse=True)
+def setup():
+    #make sure the testing database is being used
     assert test_engine.url.database == "studyhub_test_db"
 
-    # Create tables in the testing database
-    Base.metadata.create_all(bind=test_engine)
+    #create the database tables
+    Base.metadata.create_all(test_engine)
 
-    # Tell FastAPI to use the test database
-    app.dependency_overrides[get_db] = override_get_db
+    #connect to the testing database
+    db = TestSession()
 
-    yield
-
-    # Restore the normal database connection
-    app.dependency_overrides.pop(get_db, None)
-
-    test_engine.dispose()
-
-
-# Clear test data before each test
-@pytest.fixture(autouse=True)
-def clear_test_data(setup_test_database):
-
-    db = TestingSessionLocal()
-
+    #clear previous testing information
     try:
-        db.query(StudySession).delete()
         db.query(Assignment).delete()
+        db.query(StudySession).delete()
         db.commit()
     finally:
         db.close()
 
+    #tell fastapi to use the testing database
+    app.dependency_overrides[get_db] = get_test_db
+    #run the test
+    yield
+    #restore the original database connection
+    app.dependency_overrides.clear()
 
-# Create the FastAPI testing client
-client = TestClient(app)
-
-
-# ==========================================
-# TEST 1 - HOME PAGE
-# ==========================================
-
-def test_home():
-
-    response = client.get("/")
-
-    assert response.status_code == 200
-
-    assert response.json() == {
-        "message": "Welcome to StudyHub"
-    }
-
-
-# ==========================================
-# TEST 2 - CREATE ASSIGNMENT
-# ==========================================
-
-def test_create_assignment():
-
-    assignment = {
-        "title": "Cloud Application Development CA",
-        "module": "Cloud Application Development",
-        "description": "Complete StudyHub project",
-        "deadline": "2026-11-20",
+#create sample assignment information
+def sample_assignment():
+    return {
+        "title": "Test Assignment",
+        "module": "Cloud",
+        "description": "Test description",
+        "deadline": str(date.today()),
         "priority": "High"
     }
 
+#create an assignment for testing
+def create_assignment():
     response = client.post(
         "/assignments",
-        json=assignment
+        json=sample_assignment()
+    )
+    assert response.status_code == 201
+    return response.json()
+
+#create a study session for testing
+def create_session():
+    response = client.post(
+        "/study-sessions",
+        json={
+            "module": "Cloud",
+            "study_date": str(date.today()),
+            "duration": 120
+        }
     )
 
     assert response.status_code == 201
-    assert response.json()["title"] == assignment["title"]
-    assert response.json()["priority"] == "High"
+    return response.json()
 
+#test 1 - check the home page
+def test_home():
+    response = client.get("/")
+    assert response.status_code == 200
+    assert response.json()["message"] == ("Welcome to StudyHub")
 
-# ==========================================
-# TEST 3 - VIEW ALL ASSIGNMENTS
-# ==========================================
+#test 2 - create an assignment
+def test_create_assignment():
+    assignment = create_assignment()
+    assert assignment["title"] == "Test Assignment"
+    assert assignment["priority"] == "High"
 
+#test 3 - get all assignments
 def test_get_assignments():
-
+    #create an assignment
+    create_assignment()
+    #get all assignments
     response = client.get("/assignments")
-
     assert response.status_code == 200
-    assert isinstance(response.json(), list)
+    assert len(response.json()) == 1
+    assert response.json()[0]["title"] == "Test Assignment"
 
-
-# ==========================================
-# TEST 4 - UPDATE ASSIGNMENT
-# ==========================================
-
+#test 4 - update an assignment
 def test_update_assignment():
+    #create an assignment
+    assignment = create_assignment()
 
-    assignment = {
-        "title": "Cloud CA",
-        "module": "Cloud Application Development",
-        "description": "Finish project",
-        "deadline": "2026-11-20",
-        "priority": "High"
-    }
+    #get the assignment id
+    assignment_id = assignment["id"]
 
-    # Create an assignment first
-    create_response = client.post(
-        "/assignments",
-        json=assignment
-    )
+    #change the assignment information
+    assignment["title"] = "Updated Assignment"
+    assignment["completed"] = True
 
-    assert create_response.status_code == 201
-
-    assignment_id = create_response.json()["id"]
-
-    # Updated assignment information
-    updated_assignment = {
-        "title": "Updated Cloud CA",
-        "module": "Cloud Application Development",
-        "description": "Finish report and video",
-        "deadline": "2026-11-25",
-        "priority": "Medium",
-        "completed": True
-    }
-
+    #update the assignment
     response = client.put(
-        f"/assignments/{assignment_id}",
-        json=updated_assignment
-    )
-
-    assert response.status_code == 200
-    assert response.json()["title"] == "Updated Cloud CA"
-    assert response.json()["completed"] is True
-
-
-# ==========================================
-# TEST 5 - DELETE ASSIGNMENT
-# ==========================================
-
-def test_delete_assignment():
-
-    assignment = {
-        "title": "Test Assignment",
-        "module": "Cloud Application Development",
-        "description": "Assignment to delete",
-        "deadline": "2026-11-20",
-        "priority": "Low"
-    }
-
-    # Create an assignment first
-    create_response = client.post(
-        "/assignments",
+        "/assignments/" + str(assignment_id),
         json=assignment
     )
 
-    assert create_response.status_code == 201
+    assert response.status_code == 200
+    assert response.json()["title"] == "Updated Assignment"
+    assert response.json()["completed"] == True
 
-    assignment_id = create_response.json()["id"]
+#test 5 - delete an assignment
+def test_delete_assignment():
+    #create an assignment
+    assignment = create_assignment()
 
-    # Delete the assignment
+    #get the assignment id
+    assignment_id = assignment["id"]
+
+    #delete the assignment
     response = client.delete(
-        f"/assignments/{assignment_id}"
+        "/assignments/" + str(assignment_id)
     )
 
     assert response.status_code == 200
+    assert response.json()["message"] == ("Assignment deleted successfully")
 
-    assert response.json()["message"] == (
-        "Assignment deleted successfully"
-    )
+    #check that the assignment was removed
+    response = client.get("/assignments")
+    assert response.status_code == 200
+    assert len(response.json()) == 0
 
-    # Confirm the assignment was deleted
-    get_response = client.get("/assignments")
-
-    ids = [
-        item["id"]
-        for item in get_response.json()
-    ]
-
-    assert assignment_id not in ids
-
-
-# ==========================================
-# TEST 6 - VIEW STUDY SESSIONS
-# ==========================================
-
+#test 6 - get study sessions
 def test_get_study_sessions():
+    #create a study session
+    create_session()
 
+    #get all study sessions
     response = client.get("/study-sessions")
-
     assert response.status_code == 200
-    assert isinstance(response.json(), list)
+    assert len(response.json()) == 1
+    assert response.json()[0]["duration"] == 120
 
 
-# ==========================================
-# TEST 7 - STUDY STATISTICS
-# ==========================================
-
+#test 7 - check the study statistics
 def test_study_statistics():
+    #create a two hour study session
+    create_session()
 
+    #get the study statistics
     response = client.get("/study-statistics")
-
     assert response.status_code == 200
+    assert response.json()["total_sessions"] == 1
+    assert response.json()["total_minutes"] == 120
+    assert response.json()["total_hours"] == 2
 
-    assert "total_sessions" in response.json()
-    assert "total_minutes" in response.json()
-    assert "total_hours" in response.json()
-
-
-# ==========================================
-# TEST 8 - UPCOMING ASSIGNMENTS
-# ==========================================
-
+#test 8 - check upcoming assignments
 def test_upcoming_deadlines():
+    #get sample assignment information
+    assignment = sample_assignment()
 
+    #set the deadline to three days from today
+    assignment["deadline"] = str(date.today() + timedelta(days=3))
+
+    #create the assignment
+    created = client.post("/assignments", json=assignment)
+    assert created.status_code == 201
+
+    #get upcoming assignments
     response = client.get("/assignments/upcoming")
-
     assert response.status_code == 200
-    assert isinstance(response.json(), list)
+    assert len(response.json()) == 1
+    assert response.json()[0]["id"] == created.json()["id"]
 
 
-# ==========================================
-# TEST 9 - OVERDUE ASSIGNMENTS
-# ==========================================
-
+#test 9 - check overdue assignments
 def test_overdue_assignments():
+    #get sample assignment information
+    assignment = sample_assignment()
 
+    #set the deadline to three days before today
+    assignment["deadline"] = str(date.today() - timedelta(days=3))
+
+    #create the assignment
+    created = client.post("/assignments", json=assignment)
+    assert created.status_code == 201
+
+    #get overdue assignments
     response = client.get("/assignments/overdue")
-
     assert response.status_code == 200
-    assert isinstance(response.json(), list)
+    assert len(response.json()) == 1
+    assert response.json()[0]["id"] == created.json()["id"]
+
+
+#test 10 - create a study session
+def test_create_study_session():
+    session = create_session()
+    assert session["module"] == "Cloud"
+    assert session["duration"] == 120

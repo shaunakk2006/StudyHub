@@ -1,4 +1,6 @@
 from database import check_connection
-#Test to check if the database connection is successful
+
+#test if the database connection works
 def test_database_connection():
+    #the query should return the number one
     assert check_connection() == 1
