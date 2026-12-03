@@ -1,0 +1,4 @@
+name: StudyHub Tests
+
+#run tests when code is uploaded
+on: [push, pull_request]
