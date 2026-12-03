@@ -18,8 +18,22 @@ database_url = URL.create(
 )
 
 #create the database engine
-#check that the connection is working before using it
-engine = create_engine(database_url, pool_pre_ping=True)
+#get the database certificate from render.com if it exists, otherwise connect to the local database
+certificate = os.getenv("DB_CERTIFICATE")
+#connect securely to the cloud database
+if certificate:
+    engine = create_engine(
+        database_url,
+        pool_pre_ping=True,
+        connect_args={
+            "ssl_ca": certificate,
+            "ssl_verify_cert": True,
+            "ssl_verify_identity": True
+        }
+    )
+#connect to the local database
+else:
+    engine = create_engine(database_url, pool_pre_ping=True)
 
 #create database sessions
 SessionLocal = sessionmaker(bind=engine)
